@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bộ Đề Ôn Toán Lớp 1 - HTML Overlay</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: #111318;
+      color: #f3f4f6;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(17, 19, 24, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #272b36;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      border: 1px solid #374151;
+      background: #1f2937;
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { background: #374151; }
+    button.primary { background: #2563eb; border-color: #2563eb; }
+    button.primary:hover { background: #1d4ed8; }
+    button.danger { background: #dc2626; border-color: #dc2626; }
+
+    .status-bar {
+      font-size: 13px;
+      color: #cbd5e1;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 18px auto;
+      padding: 0 14px 40px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #181c24;
+      border: 1px solid #2a303d;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a303d;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      background: #000;
+      overflow: hidden;
+    }
+
+    .phone-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Lớp phủ (overlay) mô phỏng như ảnh */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    body.hide-overlay .overlay { display: none; }
+
+    .ov-top {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .ov-tabs {
+      position: absolute;
+      top: 28px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.88);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    .ov-right {
+      position: absolute;
+      right: 8px;
+      top: 42%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      font-size: 10px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+    .ov-pill {
+      background: rgba(0,0,0,0.55);
+      padding: 4px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .ov-bottom {
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 62%, transparent);
+      padding: 26px 12px 10px;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .ov-nav {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.18);
+      display: flex;
+      justify-content: space-around;
+      font-weight: 600;
+    }
+
+    .card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .card-body input, .card-body select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      background: #0f131a;
+      color: #fff;
+    }
+    .result-box {
+      max-width: 980px;
+      margin: 14px auto 0;
+      padding: 0 14px;
+      display: none;
+    }
+    .result-inner {
+      background: #14261d;
+      border: 1px solid #22c55e;
+      color: #dcfce7;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="controls">
+      <button class="primary" id="btnSubmit">Nộp bài & Đảo ngẫu nhiên</button>
+      <button id="btnToggleOverlay">Ẩn/Hiện lớp phủ (Overlay)</button>
+      <button id="btnShuffleNow">Đảo lại ngay</button>
+      <button class="danger" id="btnReset">Làm lại</button>
+    </div>
+    <div class="status-bar">
+      <span id="timer">Thời gian: 00:00</span>
+      <span id="examState">Trạng thái: Đang làm bài</span>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="result-inner" id="resultText"></div>
+  </div>
+
+  <main class="container" id="examContainer"></main>
+
+  <script>
+    // Lưu ý: đặt các file ảnh cùng thư mục với file .html này (hoặc đổi đường dẫn tương ứng)
+    const QUESTIONS = [
+      { id: "q1", title: "Đề 1 - Phần II Tự luận (6/10)", img: "1000170525.jpg", badge: "6 / 10", meta: "70 ĐỀ ÔN THI CUỐI HỌC KÌ 1 LỚP 1" },
+      { id: "q2", title: "Đề 2 - Kiểm tra giữa kì 1 (6/10)", img: "1000170520.jpg", badge: "6 / 10", meta: "CÙNG CON HỌC TIỂU HỌC" },
+      { id: "q3", title: "Đề 3 - Toán giữa kì 1 (Bài 1-7)", img: "1000170521.jpg", badge: "6 / 10", meta: "CÙNG CON HỌC TIỂU HỌC" },
+      { id: "q4", title: "Đề 4 - Toán giữa kì 1 (Bài 1-8)", img: "1000170522.jpg", badge: "6 / 10", meta: "CÙNG CON HỌC TIỂU HỌC" },
+      { id: "q5", title: "Đề 5 - Đề ôn giữa kì 1 (Trắc nghiệm & Tự luận)", img: "1000170523.jpg", badge: "6 / 10", meta: "CÙNG CON HỌC TIỂU HỌC" },
+      { id: "q6", title: "Đề 6 - Đề ôn giữa kì 1 (1/10)", img: "1000170524.jpg", badge: "1 / 10", meta: "CÙNG CON HỌC TIỂU HỌC" },
+      { id: "q7", title: "Đề 7 - Phần II Tự luận (4/10)", img: "1000170519.jpg", badge: "4 / 10", meta: "70 ĐỀ ÔN THI CUỐI HỌC KÌ 1 LỚP 1" },
+      { id: "q8", title: "Đề 8 - Ôn tập học kì I (Đề số 2)", img: "1000170518.jpg", badge: "Đề 2", meta: "70 ĐỀ ÔN THI CUỐI HỌC KÌ 1 LỚP 1" }
+    ];
+
+    let items = [...QUESTIONS];
+    let answers = {};
+    let isSubmitted = false;
+    let seconds = 0;
+
+    const container = document.getElementById("examContainer");
+    const timerEl = document.getElementById("timer");
+    const stateEl = document.getElementById("examState");
+    const resultBox = document.getElementById("resultBox");
+    const resultText = document.getElementById("resultText");
+
+    setInterval(() => {
+      if (isSubmitted) return;
+      seconds++;
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      timerEl.textContent = `Thời gian: ${m}:${s}`;
+    }, 1000);
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function render() {
+      container.innerHTML = "";
+      items.forEach((q, idx) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-header">
+            <span>#${idx + 1} • ${q.title}</span>
+            <span>${q.id.toUpperCase()}</span>
+          </div>
+          <div class="phone-frame">
+            <img src="${q.img}" alt="${q.title}" />
+            <div class="overlay">
+              <div class="ov-top">
+                <span>14:58</span>
+                <span>5G • 50%</span>
+              </div>
+              <div class="ov-tabs">
+                <span>LIVE</span>
+                <span>Bạn bè</span>
+                <span>Đã follow</span>
+                <strong>Đề xuất</strong>
+              </div>
+              <div class="ov-right">
+                <span class="ov-pill">${q.badge}</span>
+                <span class="ov-pill">♥</span>
+                <span class="ov-pill">💬</span>
+                <span class="ov-pill">↷</span>
+              </div>
+              <div class="ov-bottom">
+                <div><strong>${q.meta}</strong></div>
+                <div class="ov-nav">
+                  <span>Trang chủ</span>
+                  <span>Cửa hàng</span>
+                  <span>Hộp thư</span>
+                  <span>Hồ sơ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <label>Ghi chú / Đáp án tóm tắt của bạn:</label>
+            <input type="text" data-id="${q.id}" value="${answers[q.id] || ""}" placeholder="Nhập đáp án hoặc ghi chú..." ${isSubmitted ? "disabled" : ""} />
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll("input[data-id]").forEach(inp => {
+        inp.addEventListener("input", e => {
+          answers[e.target.dataset.id] = e.target.value;
+        });
+      });
+    }
+
+    function finishAndReverseRandom() {
+      isSubmitted = true;
+      // Đảo ngẫu nhiên (và đảm bảo khác thứ tự cũ nếu có thể)
+      let shuffled = shuffleArray(items);
+      if (items.length > 1 && shuffled.map(x => x.id).join() === items.map(x => x.id).join()) {
+        shuffled = shuffled.reverse();
+      }
+      items = shuffled;
+
+      stateEl.textContent = "Trạng thái: Đã nộp bài (Đã đảo ngẫu nhiên)";
+      const answeredCount = Object.values(answers).filter(v => v && v.trim() !== "").length;
+      resultBox.style.display = "block";
+      resultText.textContent = `Đã nộp bài! Bạn đã nhập ${answeredCount}/${QUESTIONS.length} đề. Thứ tự các câu/đề đã được đảo ngược ngẫu nhiên sau khi thi xong.`;
+      render();
+    }
+
+    document.getElementById("btnSubmit").addEventListener("click", finishAndReverseRandom);
+    document.getElementById("btnShuffleNow").addEventListener("click", () => {
+      items = shuffleArray(items);
+      render();
+    });
+    document.getElementById("btnToggleOverlay").addEventListener("click", () => {
+      document.body.classList.toggle("hide-overlay");
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      items = [...QUESTIONS];
+      answers = {};
+      isSubmitted = false;
+      seconds = 0;
+      resultBox.style.display = "none";
+      stateEl.textContent = "Trạng thái: Đang làm bài";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
